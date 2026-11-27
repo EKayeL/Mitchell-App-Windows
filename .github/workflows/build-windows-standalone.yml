@@ -1,1 +1,47 @@
 
+name: Mitchell Lab v0.1 Windows standalone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-standalone:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - name: Get release source
+        uses: actions/checkout@v4
+
+      - name: Install optional Windows setup compiler
+        shell: powershell
+        continue-on-error: true
+        run: choco install innosetup -y --no-progress
+
+      - name: Build Python and R standalone Windows application
+        shell: powershell
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "builder/build_windows.ps1"
+
+      - name: Upload finished Windows release
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mitchell_Lab_Analysis_v0.1_Windows_x64
+          path: |
+            Release_v0.1/Mitchell_Lab_Analysis_v0.1_Windows_x64_Standalone.zip
+            Release_v0.1/Mitchell_Lab_Analysis_v0.1_Windows_x64_Setup.exe
+            Release_v0.1/ZIP_SHA256.txt
+            Release_v0.1/BUILD_DETAILS.txt
+            MitchellWindowsBuild.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload build log if build fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mitchell_Windows_Build_Failure_Log
+          path: MitchellWindowsBuild.log
+          if-no-files-found: ignore
+
